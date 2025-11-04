@@ -1,57 +1,71 @@
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { SearchBar } from "@/components/SearchBar";
 import { ProviderCard } from "@/components/ProviderCard";
-import { Filter, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-// Mock data - sera remplacé par de vraies données API
-const mockProviders = [
-  {
-    id: "1",
-    name: "GreenTech Solutions",
-    sector: "Technologies vertes",
-    location: "Paris, France",
-    score: 87,
-    description: "Leader français des solutions d'énergie renouvelable pour entreprises",
-  },
-  {
-    id: "2",
-    name: "EcoTextile France",
-    sector: "Textile durable",
-    location: "Lyon, France",
-    score: 72,
-    description: "Production de textiles biologiques et recyclés certifiés GOTS",
-  },
-  {
-    id: "3",
-    name: "BioEmballage Pro",
-    sector: "Emballage",
-    location: "Bordeaux, France",
-    score: 65,
-    description: "Emballages biodégradables et compostables pour l'industrie alimentaire",
-  },
-  {
-    id: "4",
-    name: "NaturalBuild",
-    sector: "Construction",
-    location: "Nantes, France",
-    score: 79,
-    description: "Matériaux de construction écologiques et biosourcés",
-  },
-  {
-    id: "5",
-    name: "CleanLogistics",
-    sector: "Transport et Logistique",
-    location: "Marseille, France",
-    score: 56,
-    description: "Solutions de transport à faible empreinte carbone",
-  },
-];
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  searchSuppliers,
+  filterSuppliersByScore,
+  filterSuppliersByCity,
+  filterSuppliersByCategory,
+  getAvailableCities,
+  getAvailableCategories,
+  transformSupplierForCard,
+} from "@/services/suppliersService";
 
 const Search = () => {
   const [searchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
+
+  // États pour les filtres
+  const [filteredProviders, setFilteredProviders] = useState([]);
+  const [selectedScoreFilter, setSelectedScoreFilter] = useState("Tous");
+  const [selectedCity, setSelectedCity] = useState("Toutes");
+  const [selectedCategory, setSelectedCategory] = useState("Toutes");
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Données des filtres
+  const availableCities = ["Toutes", ...getAvailableCities()];
+  const availableCategories = ["Toutes", ...getAvailableCategories()];
+
+  // Effet pour charger et filtrer les fournisseurs
+  useEffect(() => {
+    // 1. Recherche par mots-clés
+    let results = searchSuppliers(query);
+
+    // 2. Filtrer par score
+    results = filterSuppliersByScore(results, selectedScoreFilter);
+
+    // 3. Filtrer par ville
+    results = filterSuppliersByCity(results, selectedCity);
+
+    // 4. Filtrer par catégorie
+    results = filterSuppliersByCategory(results, selectedCategory);
+
+    // 5. Transformer pour l'affichage
+    const transformed = results.map(transformSupplierForCard);
+
+    setFilteredProviders(transformed);
+  }, [query, selectedScoreFilter, selectedCity, selectedCategory]);
+
+  const handleScoreFilterChange = (filter) => {
+    setSelectedScoreFilter(filter);
+  };
+
+  const resetFilters = () => {
+    setSelectedScoreFilter("Tous");
+    setSelectedCity("Toutes");
+    setSelectedCategory("Toutes");
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -71,25 +85,84 @@ const Search = () => {
             </h1>
             {query && (
               <p className="text-muted-foreground">
-                {mockProviders.length} fournisseurs trouvés pour "{query}"
+                {filteredProviders.length} fournisseurs trouvés pour "{query}"
+              </p>
+            )}
+            {!query && (
+              <p className="text-muted-foreground">
+                {filteredProviders.length} fournisseurs tech durables disponibles
               </p>
             )}
           </div>
 
-          <Button variant="outline" className="gap-2">
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            onClick={() => setShowFilters(!showFilters)}
+          >
             <SlidersHorizontal size={18} />
             Filtres
           </Button>
         </div>
 
-        {/* Filtres rapides */}
+        {/* Panneau de filtres avancés */}
+        {showFilters && (
+          <div className="mb-6 p-4 bg-muted/30 rounded-lg border animate-fade-in">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block">Ville</label>
+                <Select value={selectedCity} onValueChange={setSelectedCity}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Toutes les villes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableCities.map((city) => (
+                      <SelectItem key={city} value={city}>
+                        {city}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium mb-2 block">Catégorie</label>
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Toutes les catégories" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-end">
+                <Button 
+                  variant="outline" 
+                  onClick={resetFilters}
+                  className="w-full"
+                >
+                  Réinitialiser les filtres
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filtres rapides par score */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {["Tous", "Excellent (A)", "Bon (B)", "Moyen (C)", "À améliorer (D)"].map((filter) => (
             <Button
               key={filter}
-              variant={filter === "Tous" ? "default" : "outline"}
+              variant={filter === selectedScoreFilter ? "default" : "outline"}
               size="sm"
               className="whitespace-nowrap"
+              onClick={() => handleScoreFilterChange(filter)}
             >
               {filter}
             </Button>
@@ -97,17 +170,28 @@ const Search = () => {
         </div>
 
         {/* Liste des résultats */}
-        <div className="grid gap-4 animate-fade-in">
-          {mockProviders.map((provider, index) => (
-            <div
-              key={provider.id}
-              className="animate-slide-up"
-              style={{ animationDelay: `${index * 0.1}s` }}
-            >
-              <ProviderCard {...provider} />
-            </div>
-          ))}
-        </div>
+        {filteredProviders.length > 0 ? (
+          <div className="grid gap-4 animate-fade-in">
+            {filteredProviders.map((provider, index) => (
+              <div
+                key={provider.id}
+                className="animate-slide-up"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <ProviderCard {...provider} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <p className="text-lg text-muted-foreground mb-4">
+              Aucun fournisseur trouvé avec ces critères
+            </p>
+            <Button onClick={resetFilters}>
+              Réinitialiser les filtres
+            </Button>
+          </div>
+        )}
 
         {/* Message d'information */}
         <div className="mt-12 p-6 bg-accent/10 border border-accent/30 rounded-lg">
