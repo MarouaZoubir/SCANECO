@@ -1,5 +1,5 @@
-import { Leaf, Menu, X, Sun, Moon, Search, User, Award } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Leaf, Menu, X, Sun, Moon, User, Award } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -9,15 +9,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 
 export const Navbar = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -31,28 +28,17 @@ export const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    // Vérifier le thème système
     const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     setIsDarkMode(isDark);
   }, []);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/search?q=${encodeURIComponent(searchQuery)}`);
-      setSearchQuery("");
-    }
-  };
-
   const toggleTheme = () => {
     setIsDarkMode(!isDarkMode);
-    // Implémentez ici la logique pour changer le thème
     document.documentElement.classList.toggle("dark");
   };
 
   const navItems = [
-    { path: "/", label: "Accueil", icon: null },
-    { path: "/rankings", label: "Classements", icon: <Award size={16} /> },
+    { path: "/", label: "Accueil", icon: <Award size={16} /> },
     { path: "/about", label: "À propos", icon: null },
     { path: "/blog", label: "Blog", icon: null },
     { path: "/contact", label: "Contact", icon: null },
@@ -82,7 +68,7 @@ export const Navbar = () => {
             </div>
             <div className="flex flex-col">
               <span className="text-2xl font-bold bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
-                Eco<span className="text-primary">Rank</span>
+                Scan<span className="text-primary">Eco</span>
               </span>
               <span className="text-xs text-muted-foreground -mt-1">
                 Sustainable Rankings
@@ -114,27 +100,13 @@ export const Navbar = () => {
 
           {/* Actions Desktop */}
           <div className="hidden md:flex items-center gap-3">
-            {/* Barre de recherche */}
-            <form onSubmit={handleSearch} className="relative">
-              <Input
-                type="text"
-                placeholder="Rechercher..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-48 pl-9 pr-4 rounded-full border-border/50 focus:border-primary transition-all"
-              />
-              <Search
-                size={18}
-                className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
-              />
-            </form>
-
             {/* Thème */}
             <Button
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              className="rounded-full hover:bg-accent"
+              className="rounded-full hover:bg-accent transition-all duration-200"
+              title={isDarkMode ? "Passer en mode clair" : "Passer en mode sombre"}
             >
               {isDarkMode ? (
                 <Sun size={20} className="text-yellow-500" />
@@ -149,7 +121,7 @@ export const Navbar = () => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-full hover:bg-accent"
+                  className="rounded-full hover:bg-accent transition-all duration-200"
                 >
                   <User size={20} />
                 </Button>
@@ -196,21 +168,6 @@ export const Navbar = () => {
         {isMobileMenuOpen && (
           <div className="md:hidden absolute top-full left-0 w-full bg-background/95 backdrop-blur border-b border-border/40 shadow-lg">
             <div className="container px-4 py-6 space-y-4">
-              {/* Barre de recherche mobile */}
-              <form onSubmit={handleSearch} className="relative">
-                <Input
-                  type="text"
-                  placeholder="Rechercher..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 rounded-full"
-                />
-                <Search
-                  size={18}
-                  className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"
-                />
-              </form>
-
               {/* Navigation mobile */}
               <div className="space-y-2">
                 {navItems.map((item) => (
